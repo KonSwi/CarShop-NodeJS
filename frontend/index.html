@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="pl">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Car Shop</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <header class="container header-row">
+      <div>
+        <h1>🚗 Car Shop</h1>
+        <p class="muted">Zaloguj się, aby zobaczyć i kupować samochody.</p>
+      </div>
+      <div class="header-actions">
+        <button
+          id="themeToggle"
+          class="ghost small"
+          title="Przełącz jasny/ciemny"
+        >
+          🌙 Ciemny
+        </button>
+      </div>
+    </header>
+
+    <main class="container">
+      <section id="auth" class="card">
+        <h2>Logowanie / Rejestracja</h2>
+        <div class="row">
+          <input id="username" placeholder="Login" autocomplete="username" />
+          <input
+            id="password"
+            type="password"
+            placeholder="Hasło"
+            autocomplete="current-password"
+          />
+          <button id="loginToggleBtn">Zaloguj</button>
+          <button id="registerBtn" class="secondary">Zarejestruj</button>
+        </div>
+        <div id="authStatus" class="muted">Nie zalogowano</div>
+
+        <div id="meBox" class="muted" style="margin-top: 8px">
+          Saldo: <b><span id="balance">—</span> zł</b> • Rola:
+          <b><span id="role">—</span></b>
+        </div>
+      </section>
+
+      <section id="cars" class="card">
+        <div class="row space-between">
+          <h2>Samochody</h2>
+          <button id="reloadCars">Odśwież listę</button>
+        </div>
+        <div id="carsList" class="cards"></div>
+      </section>
+
+      <section class="card">
+        <div class="row space-between">
+          <h2>Ostatnie zdarzenia (SSE)</h2>
+          <div
+            id="sse-status"
+            class="sse-status"
+            aria-label="Status połączenia SSE"
+          >
+            <span class="sse-dot"></span>
+            <span class="label" style="display: none"></span>
+          </div>
+        </div>
+        <ul id="events-log" class="log"></ul>
+      </section>
+
+      <section id="adminTools" class="card">
+        <h2>Dodaj auto</h2>
+        <div class="row">
+          <input id="carModel" placeholder="Model (np. Audi A3)" />
+          <input id="carPrice" type="number" placeholder="Cena (np. 95000)" />
+          <input id="carQty" type="number" placeholder="Ilość (np. 3)" />
+          <button id="addCarBtn">Dodaj</button>
+        </div>
+      </section>
+    </main>
+
+    <div id="toast" class="toast" hidden></div>
+
+    <script src="/main.js"></script>
+  </body>
+</html>
