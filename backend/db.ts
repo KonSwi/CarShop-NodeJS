@@ -1,62 +1,57 @@
+import { Pool } from "pg";
+import dotenv from "dotenv";
+import bcrypt from "bcrypt";
+import { randomUUID } from "crypto";
 import fs from "fs";
 import path from "path";
-import bcrypt from "bcrypt";
-import { User, Car } from "./types";
 
-const usersFilePath = path.join(__dirname, "../db/users.json");
-const carsFilePath = path.join(__dirname, "../db/cars.json");
+dotenv.config({ override: true });
 
-export let users: User[] = [];
-export let cars: Car[] = [];
+const PGHOST = (process.env.PGHOST || "127.0.0.1").trim();
+const PGPORT = Number((process.env.PGPORT || "5433").trim());
+const PGUSER = (process.env.PGUSER || "postgres").trim();
+const PGPASSWORD = (process.env.PGPASSWORD || "postgres").trim();
+const PGDATABASE = (process.env.PGDATABASE || "carshop").trim();
 
-export function loadUsers() {
-  if (fs.existsSync(usersFilePath)) {
-    const data = fs.readFileSync(usersFilePath, "utf-8");
-    users = JSON.parse(data);
-  } else {
-    users = [];
-  }
+export const pool = new Pool({
+  host: PGHOST,
+  port: PGPORT,
+  user: PGUSER,
+  password: PGPASSWORD,
+  database: PGDATABASE,
+  ssl: false,
+});
+
+// helper
+export function query<T = any>(text: string, params?: any[]) {
+  return pool.query<T>(text, params);
 }
 
-export function saveUsers(): Promise<void> {
-  return fs.promises.writeFile(
-    usersFilePath,
-    JSON.stringify(users, null, 2),
-    "utf-8"
+export async function initDb() {
+  const schemaPath = path.join(__dirname, "sql", "schema.sql");
+  let schemaSql: string;
+  try {
+    schemaSql = fs.readFileSync(schemaPath, "utf-8");
+  } catch {
+    throw new Error(`Brak pliku schematu: ${schemaPath}`);
+  }
+
+  await pool.query(schemaSql);
+
+  const exists = await pool.query<{ count: string }>(
+    "SELECT COUNT(*)::text AS count FROM users WHERE username = $1",
+    ["admin"]
   );
-}
-
-export function loadCars() {
-  if (fs.existsSync(carsFilePath)) {
-    const data = fs.readFileSync(carsFilePath, "utf-8");
-    cars = JSON.parse(data);
-  } else {
-    cars = [];
+  if (exists.rows[0]?.count === "0") {
+    const hash = await bcrypt.hash("admin123", 10);
+    await pool.query(
+      "INSERT INTO users (id, username, password, role, balance) VALUES ($1,$2,$3,'admin',0)",
+      [randomUUID(), "admin", hash]
+    );
+    console.log("Seed: utworzono admin/admin123");
   }
 }
 
-export function saveCars(): Promise<void> {
-  return fs.promises.writeFile(
-    carsFilePath,
-    JSON.stringify(cars, null, 2),
-    "utf-8"
-  );
-}
-
-export async function ensureAllPasswordsHashed(): Promise<void> {
-  let changed = false;
-
-  for (const u of users) {
-    const looksHashed =
-      typeof u.password === "string" && u.password.startsWith("$2");
-
-    if (!looksHashed) {
-      u.password = await bcrypt.hash(u.password, 10);
-      changed = true;
-    }
-  }
-
-  if (changed) {
-    await saveUsers();
-  }
+export async function closeDb() {
+  await pool.end();
 }

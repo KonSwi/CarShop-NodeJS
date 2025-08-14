@@ -1,67 +1,50 @@
-import { createServer, ServerResponse } from "http";
-import { handleRequest } from "./routes";
-import { loadUsers, loadCars, ensureAllPasswordsHashed } from "./db";
-import fs from "fs";
+import express from "express";
+import cookieParser from "cookie-parser";
 import path from "path";
-import { parse } from "url";
-import { serverError } from "./utils";
+import dotenv from "dotenv";
 
-const PORT = Number(process.env.PORT) || 3000;
+import { initDb } from "./db";
+import { readUserFromCookie } from "./auth";
+import { usersRouter } from "./routes.users";
+import { carsRouter } from "./routes.cars";
+import { attachSSE } from "./sse";
 
-const MIME_TYPES: Record<string, string> = {
-  ".html": "text/html",
-  ".css": "text/css",
-  ".js": "application/javascript",
-};
+dotenv.config();
 
-const STATIC_DIR = path.join(__dirname, "../frontend");
+const app = express();
+const PORT = Number(process.env.PORT || 3000);
 
-const sendFile = (res: ServerResponse, filePath: string): void => {
-  fs.readFile(filePath, (err, data) => {
-    if (err) {
-      res.writeHead(404).end("Not found");
-      return;
-    }
-    const ext = path.extname(filePath);
+app.use(express.json());
+app.use(cookieParser());
 
-    res.writeHead(200, { "Content-Type": MIME_TYPES[ext] || "text/plain" });
-    res.end(data);
+app.use(readUserFromCookie);
+
+app.get("/", (_req, res) => {
+  res.sendFile(path.join(__dirname, "../frontend/index.html"));
+});
+app.get("/style.css", (_req, res) => {
+  res.sendFile(path.join(__dirname, "../frontend/style.css"));
+});
+app.get("/main.js", (_req, res) => {
+  res.sendFile(path.join(__dirname, "../frontend/main.js"));
+});
+
+app.use(usersRouter);
+app.use(carsRouter);
+
+attachSSE(app);
+
+app.use((_req, res) => {
+  res.status(404).json({ error: "Not found" });
+});
+
+initDb()
+  .then(() => {
+    app.listen(PORT, () =>
+      console.log(`Serwe API on http://localhost:${PORT}`)
+    );
+  })
+  .catch((e) => {
+    console.error("DB init failed:", e);
+    process.exit(1);
   });
-};
-
-loadUsers();
-ensureAllPasswordsHashed().catch((err) => {
-  console.error("Błąd szyfrowania haseł:", err);
-});
-loadCars();
-
-const server = createServer(async (req, res) => {
-  const parsedUrl = parse(req.url || "", true);
-  const { pathname } = parsedUrl;
-
-  if (req.method === "GET" && pathname === "/") {
-    return sendFile(res, path.join(STATIC_DIR, "index.html"));
-  }
-  if (req.method === "GET" && pathname === "/style.css") {
-    return sendFile(res, path.join(STATIC_DIR, "style.css"));
-  }
-  if (req.method === "GET" && pathname === "/main.js") {
-    return sendFile(res, path.join(STATIC_DIR, "main.js"));
-  }
-
-  try {
-    await handleRequest(req, res);
-  } catch (err) {
-    console.error("Błąd handleRequest:", err);
-
-    if (!res.headersSent) {
-      serverError(res);
-    } else {
-      res.end();
-    }
-  }
-});
-
-server.listen(PORT, () => {
-  console.log(`Serwer działa pod adresem http://localhost:${PORT}`);
-});

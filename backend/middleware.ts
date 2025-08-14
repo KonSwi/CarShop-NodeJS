@@ -1,30 +1,16 @@
-import { IncomingMessage, ServerResponse } from "http";
-import { parseCookies, getUserFromToken } from "./auth";
-import { User } from "./types";
+// middleware sprawdzający zalogowanie i rolę
 
-export function withAuth(
-  req: IncomingMessage,
-  res: ServerResponse,
-  roles: Array<"admin" | "user">,
-  callback: (user: User) => void
-) {
-  const cookies = parseCookies(req);
-  const token = cookies["auth"];
-  if (!token) {
-    res.writeHead(401, { "Content-Type": "application/json" });
-    return res.end(JSON.stringify({ error: "Not authenticated" }));
-  }
+import { Request, Response, NextFunction } from "express";
+import { Role } from "./auth";
 
-  const user = getUserFromToken(token);
-  if (!user) {
-    res.writeHead(401, { "Content-Type": "application/json" });
-    return res.end(JSON.stringify({ error: "Invalid or expired token" }));
-  }
-
-  if (!roles.includes(user.role)) {
-    res.writeHead(403, { "Content-Type": "application/json" });
-    return res.end(JSON.stringify({ error: "Forbidden: no permissions" }));
-  }
-
-  callback(user);
+export function requireAuth(roles: Role[] = ["admin", "user"]) {
+  return (req: Request, res: Response, next: NextFunction) => {
+    const me = (req as any).currentUser as
+      | { userId: string; role: Role }
+      | undefined;
+    if (!me) return res.status(401).json({ error: "Not authenticated" });
+    if (!roles.includes(me.role))
+      return res.status(403).json({ error: "Forbidden" });
+    next();
+  };
 }

@@ -1,24 +1,44 @@
-## Plik do testów w Postman znajduje się w katalogu głównym: Car shop API.postman_collection.json
+## Plik do testów w Postman znajduje się w katalogu głównym: `Car shop API (Express + SQL).postman_collection.json`
 
 ## Serwer będzie działał pod adresem: http://localhost:3000/
 
 ### ------------------------------------------------------------------------
 
-# Projekt Car Shop
+# Projekt Car Shop (Express + SQL)
 
 ## Opis
 
 Projekt umożliwia rejestrację, logowanie, zarządzanie użytkownikami i samochodami oraz symulację zakupu samochodów.
 
+W projekscie nie używamy plików json z danymi (`db/users.json`, `db/cars.json`). Dane są w Postgresie (Docker).
+
 ## Uruchomienie
 
-1. Skompiluj projekt przy użyciu `tsc`.
-2. Uruchom serwer (np. `node dist/index.js`).
-3. Frontend znajduje się w katalogu `frontend/` – dostęp do plików statycznych przez endpoint `/static/`.
+1. **Skonfiguruj `.env`** (na podstawie `.env.example`):
+
+   PORT=3000
+   JWT_SECRET=super_secret_key
+   PGHOST=127.0.0.1
+   PGPORT=5433
+   PGUSER=postgres
+   PGPASSWORD=postgres
+   PGDATABASE=carshop
+   PGADMIN_DEFAULT_EMAIL=admin@admin.com
+   PGADMIN_DEFAULT_PASSWORD=admin
+   PGADMIN_PORT=5050
+
+2. **Uruchom bazę danych (Docker):**
+   docker compose up -d
+
+   (W pgAdmin serwer dodaj jako: Host `db`, Port `5432`, DB `carshop`, User `postgres`, Password `postgres`)
+
+3. **Zainstaluj paczki i odpal API (dev):**
+   npm install
+   npm run dev:express
 
 ## Uwaga
 
-Konto administratora jest predefiniowane w `db/users.json`:
+Konto administratora tworzy się automatycznie, podczas startu API:
 
 - **Username:** admin
 - **Password:** admin123
@@ -27,7 +47,7 @@ Konto administratora jest predefiniowane w `db/users.json`:
 
 - CRUD dla users (create, read, update, delete)
 - CRUD dla cars (create, read, update, delete)
-- zapis do bazy danych w formie plików json
+- zapis do bazy danych w Postgresie (Docker)
 - obsługa błędów
 - logowanie
 - rejestracja
