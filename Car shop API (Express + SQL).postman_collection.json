@@ -1,7 +1,7 @@
 {
 	"info": {
-		"_postman_id": "71c0f58c-ece5-4649-bc7c-7fa09efe4445",
-		"name": "Car shop API",
+		"_postman_id": "aa8ddd53-7fa9-4893-8750-92ab7e4ba31e",
+		"name": "Car shop API (Express + SQL)",
 		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
 		"_exporter_id": "28011981"
 	},
@@ -175,34 +175,6 @@
 			"response": []
 		},
 		{
-			"name": "Login user - bad password Copy",
-			"request": {
-				"method": "POST",
-				"header": [],
-				"body": {
-					"mode": "raw",
-					"raw": "  {\r\n    \"username\": \"Kaja\",\r\n    \"password\": \"111\"\r\n  }",
-					"options": {
-						"raw": {
-							"language": "json"
-						}
-					}
-				},
-				"url": {
-					"raw": "http://localhost:3000/login",
-					"protocol": "http",
-					"host": [
-						"localhost"
-					],
-					"port": "3000",
-					"path": [
-						"login"
-					]
-				}
-			},
-			"response": []
-		},
-		{
 			"name": "GET",
 			"request": {
 				"method": "GET",
@@ -235,6 +207,25 @@
 					"port": "3000",
 					"path": [
 						"users"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "GET user data",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "http://localhost:3000/me",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "3000",
+					"path": [
+						"me"
 					]
 				}
 			},

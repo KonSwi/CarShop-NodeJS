@@ -1,74 +1,54 @@
-import * as jwt from "jsonwebtoken";
-import { IncomingMessage, ServerResponse } from "http";
-import { User } from "./types";
-import { users } from "./db";
+import jwt from "jsonwebtoken";
+import { Response, Request, NextFunction } from "express";
+import dotenv from "dotenv";
+dotenv.config();
 
-const JWT_SECRET: jwt.Secret = process.env.JWT_SECRET || "super_secret_key";
+export type Role = "admin" | "user";
 
-const TOKEN_TTL_SEC = 600;
-const COOKIE_MAX_AGE_SEC = 600;
-
-interface TokenPayload {
+export interface JwtPayload {
   userId: string;
-  role: "admin" | "user";
+  role: Role;
   iat?: number;
   exp?: number;
 }
 
-export function generateToken(userId: string, role: "admin" | "user"): string {
-  const payload: TokenPayload = { userId, role };
-  return jwt.sign(payload, JWT_SECRET, { expiresIn: TOKEN_TTL_SEC });
+// cookie na 10 minut.
+const JWT_SECRET = process.env.JWT_SECRET || "super_secret_key";
+const TOKEN_EXP_SECONDS = 10 * 60;
+export function generateToken(userId: string, role: Role) {
+  return jwt.sign({ userId, role }, JWT_SECRET, {
+    expiresIn: TOKEN_EXP_SECONDS,
+  });
 }
 
-export function getUserFromToken(token: string): User | null {
+export function setAuthCookie(res: Response, token: string) {
+  res.cookie("auth", token, {
+    httpOnly: true,
+    sameSite: "lax",
+    maxAge: TOKEN_EXP_SECONDS * 1000,
+    path: "/",
+  });
+}
+
+export function clearAuthCookie(res: Response) {
+  res.cookie("auth", "", {
+    httpOnly: true,
+    sameSite: "lax",
+    expires: new Date(0),
+    path: "/",
+  });
+}
+
+// middleware
+export function readUserFromCookie(
+  req: Request,
+  _res: Response,
+  next: NextFunction
+) {
+  const token = (req as any).cookies?.auth;
+  if (!token) return next();
   try {
-    const decoded = jwt.verify(token, JWT_SECRET) as TokenPayload;
-    return users.find((u) => u.id === decoded.userId) || null;
-  } catch {
-    return null;
-  }
-}
-
-export function setAuthCookie(res: ServerResponse, token: string) {
-  const isProd = process.env.NODE_ENV === "production";
-  const expires = new Date(
-    Date.now() + COOKIE_MAX_AGE_SEC * 1000
-  ).toUTCString();
-
-  const parts = [
-    `auth=${token}`,
-    "HttpOnly",
-    "Path=/",
-    "SameSite=Lax",
-    `Max-Age=${COOKIE_MAX_AGE_SEC}`,
-    `Expires=${expires}`,
-    isProd ? "Secure" : "",
-  ].filter(Boolean);
-
-  res.setHeader("Set-Cookie", parts.join("; "));
-}
-
-export function clearAuthCookie(res: ServerResponse) {
-  const isProd = process.env.NODE_ENV === "production";
-  const parts = [
-    "auth=",
-    "HttpOnly",
-    "Path=/",
-    "SameSite=Lax",
-    "Max-Age=0",
-    `Expires=${new Date(0).toUTCString()}`,
-    isProd ? "Secure" : "",
-  ].filter(Boolean);
-  res.setHeader("Set-Cookie", parts.join("; "));
-}
-
-export function parseCookies(req: IncomingMessage): Record<string, string> {
-  const header = req.headers.cookie || "";
-  if (!header) return {};
-  return Object.fromEntries(
-    header.split(";").map((cookie) => {
-      const [key, value] = cookie.trim().split("=");
-      return [key, value ?? ""];
-    })
-  );
+    (req as any).currentUser = jwt.verify(token, JWT_SECRET) as JwtPayload;
+  } catch {}
+  next();
 }
